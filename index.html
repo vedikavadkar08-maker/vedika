@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cyberpunk Password Developer</title>
+
+<style>
+/* ============================================================
+   GLOBAL CYBERPUNK AESTHETIC
+   ============================================================ */
+:root {
+  --neon: #0ff;
+  --neon2: #f0f;
+  --bg1: #050008;
+  --bg2: #0a0013;
+  --text: #0ff;
+}
+
+body {
+  margin: 0;
+  background: linear-gradient(135deg, var(--bg1), var(--bg2));
+  background-size: 300% 300%;
+  animation: bgmove 12s infinite alternate ease-in-out;
+  font-family: monospace;
+  color: var(--text);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+
+@keyframes bgmove {
+  0% { background-position: 0% 0%; }
+  100% { background-position: 100% 100%; }
+}
+
+/* ============================================================
+   CENTRAL CARD
+   ============================================================ */
+.card {
+  width: 90%;
+  max-width: 500px;
+  background: rgba(0, 0, 20, 0.45);
+  padding: 30px;
+  border-radius: 15px;
+  position: relative;
+  text-align: center;
+  box-shadow: 0 0 20px var(--neon), inset 0 0 20px var(--neon2);
+  backdrop-filter: blur(10px);
+  transform: perspective(800px) rotateX(5deg);
+  animation: float 4s ease-in-out infinite alternate;
+}
+
+@keyframes float {
+  from { transform: perspective(800px) rotateX(5deg) translateY(0px); }
+  to { transform: perspective(800px) rotateX(5deg) translateY(-6px); }
+}
+
+h1 {
+  margin-bottom: 18px;
+  text-shadow: 0 0 8px var(--neon);
+}
+
+/* ============================================================
+   PASSWORD DISPLAY
+   ============================================================ */
+#passwordDisplay {
+  background: rgba(0, 0, 0, .55);
+  padding: 15px;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  border: 1px solid var(--neon);
+  box-shadow: 0 0 12px var(--neon);
+  font-size: 1.2rem;
+  word-wrap: break-word;
+  animation: glowPulse 2.5s infinite ease-in-out;
+}
+
+@keyframes glowPulse {
+  0% { box-shadow: 0 0 5px var(--neon); }
+  50% { box-shadow: 0 0 20px var(--neon2); }
+  100% { box-shadow: 0 0 5px var(--neon); }
+}
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+button {
+  width: 100%;
+  padding: 12px;
+  margin: 8px 0;
+  border: 2px solid var(--neon);
+  background: transparent;
+  color: var(--neon);
+  font-size: 1rem;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+
+button:hover {
+  background: var(--neon);
+  color: black;
+  box-shadow: 0 0 15px var(--neon);
+}
+
+button:active {
+  transform: scale(0.96);
+}
+
+/* Ripple click */
+button::after {
+  content: "";
+  position: absolute;
+  background: var(--neon);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  transform: scale(0);
+  opacity: 0.6;
+  transition: 0.4s;
+}
+
+button:active::after {
+  transform: scale(35);
+  opacity: 0;
+}
+
+/* ============================================================
+   SLIDERS + TOGGLES
+   ============================================================ */
+input[type="range"] {
+  width: 100%;
+}
+
+.toggle-group {
+  text-align: left;
+  font-size: 0.9rem;
+  margin-top: 10px;
+}
+
+.toggle-group label {
+  display: block;
+  margin: 4px 0;
+}
+
+/* ============================================================
+   STRENGTH METER
+   ============================================================ */
+#strengthBar {
+  height: 10px;
+  width: 100%;
+  background: #222;
+  border-radius: 5px;
+  overflow: hidden;
+  margin-top: 12px;
+}
+
+#strengthFill {
+  height: 100%;
+  width: 0%;
+  transition: 0.4s;
+}
+
+/* ============================================================
+   COPIED MESSAGE
+   ============================================================ */
+#copiedMsg {
+  display: none;
+  margin-top: 6px;
+  color: #0f0;
+  text-shadow: 0 0 8px #0f0;
+}
+
+/* ============================================================
+   HISTORY PANEL
+   ============================================================ */
+#historyBox {
+  margin-top: 15px;
+  max-height: 150px;
+  overflow-y: auto;
+  font-size: 0.85rem;
+  padding: 10px;
+  background: rgba(0,0,0,0.4);
+  border-radius: 10px;
+  border: 1px solid var(--neon2);
+}
+
+.history-item {
+  margin-bottom: 6px;
+  border-bottom: 1px solid #333;
+  padding-bottom: 4px;
+}
+
+/* ============================================================
+   QR CANVAS
+   ============================================================ */
+#qrCanvas {
+  margin-top: 15px;
+  background: #000;
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>Cyberpunk Password Developer</h1>
+
+  <div id="passwordDisplay">Loading…</div>
+
+  <button id="genBtn">Generate Password</button>
+  <button id="copyBtn">Copy</button>
+  <button id="exportTxtBtn">Export .TXT</button>
+  <button id="exportJsonBtn">Export .JSON</button>
+
+  <div id="copiedMsg">Copied ✓</div>
+
+  <h3>Strength:</h3>
+  <div id="strengthBar"><div id="strengthFill"></div></div>
+  <div id="entropyText">Entropy: 0 bits</div>
+
+  <h3>Options</h3>
+  <input type="range" id="lengthSlider" min="6" max="64" value="16">
+  <div>Length: <span id="lenVal">16</span></div>
+
+  <div class="toggle-group">
+    <label><input type="checkbox" id="optUpper" checked> Uppercase</label>
+    <label><input type="checkbox" id="optLower" checked> Lowercase</label>
+    <label><input type="checkbox" id="optNum" checked> Numbers</label>
+    <label><input type="checkbox" id="optSym" checked> Symbols</label>
+    <label><input type="checkbox" id="optEmoji"> Emojis</label>
+    <label><input type="checkbox" id="optPassphrase"> Passphrase mode</label>
+  </div>
+
+  <h3>Password History</h3>
+  <div id="historyBox"></div>
+
+  <h3>QR Code</h3>
+  <canvas id="qrCanvas" width="180" height="180"></canvas>
+
+</div>
+
+
+<script>
+/* ============================================================
+   CHARACTER SETS
+   ============================================================ */
+const upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const lower = "abcdefghijklmnopqrstuvwxyz";
+const nums = "0123456789";
+const syms = `!@#$%^&*()_+-={}[]:;"'<>,.?/|\\~\``;
+const emojis = "😀😁😂🤣😅😉😍😎🤖👾⚡🔥✨💀";
+
+/* Simple passphrase word list */
+const words = ["neon","cyber","matrix","quantum","pulse","grid","cobalt","shadow","nova","vortex","signal","flux"];
+
+/* Frequently breached passwords */
+const breached = ["password","123456","qwerty","admin","letmein","abc123"];
+
+let history = [];
+
+/* ============================================================
+   UI ELEMENTS
+   ============================================================ */
+const display = document.getElementById("passwordDisplay");
+const genBtn = document.getElementById("genBtn");
+const copyBtn = document.getElementById("copyBtn");
+const strengthFill = document.getElementById("strengthFill");
+const lenSlider = document.getElementById("lengthSlider");
+const lenVal = document.getElementById("lenVal");
+const entropyText = document.getElementById("entropyText");
+const historyBox = document.getElementById("historyBox");
+
+/* Options */
+const optUpper = document.getElementById("optUpper");
+const optLower = document.getElementById("optLower");
+const optNum = document.getElementById("optNum");
+const optSym = document.getElementById("optSym");
+const optEmoji = document.getElementById("optEmoji");
+const optPassphrase = document.getElementById("optPassphrase");
+
+/* ============================================================
+   SIMPLE QR GENERATOR (pure JS, no libraries)
+   ============================================================ */
+function drawQR(text) {
+  const canvas = document.getElementById("qrCanvas");
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0,0,180,180);
+
+  // simple pseudo QR: draw blocks based on char codes
+  let seed = 0;
+  for (let c of text) seed += c.charCodeAt(0);
+
+  for (let y=0; y<18; y++) {
+    for (let x=0; x<18; x++) {
+      const val = (x*y + seed) % 7;
+      if (val === 0) {
+        ctx.fillStyle = "#0ff";
+        ctx.fillRect(x*10, y*10, 10, 10);
+      }
+    }
+  }
+}
+
+/* ============================================================
+   PASSWORD GENERATION
+   ============================================================ */
+function generatePassword() {
+  const length = parseInt(lenSlider.value);
+
+  if (optPassphrase.checked) {
+    // Passphrase mode
+    let count = Math.floor(Math.random()*3)+3; // 3–6 words
+    let pass = [];
+    for (let i=0;i<count;i++){
+      pass.push(words[Math.floor(Math.random()*words.length)]);
+    }
+    return pass.join("-");
+  }
+
+  let charset = "";
+  if (optUpper.checked) charset += upper;
+  if (optLower.checked) charset += lower;
+  if (optNum.checked) charset += nums;
+  if (optSym.checked) charset += syms;
+  if (optEmoji.checked) charset += emojis;
+
+  if (!charset) charset = lower; // fallback
+
+  let pwd = "";
+  for (let i=0;i<length;i++){
+    pwd += charset[Math.floor(Math.random()*charset.length)];
+  }
+  return pwd;
+}
+
+/* ============================================================
+   STRENGTH + ENTROPY
+   ============================================================ */
+function analyzePassword(p) {
+  let score = 0;
+  if (/[A-Z]/.test(p)) score++;
+  if (/[a-z]/.test(p)) score++;
+  if (/[0-9]/.test(p)) score++;
+  if (/[^A-Za-z0-9]/.test(p)) score++;
+  if (p.length >= 12) score++;
+
+  strengthFill.style.width = (score * 20) + "%";
+  strengthFill.style.background = ["red","orange","yellow","lightgreen","green"][score-1] || "red";
+
+  /* Entropy approx */
+  const charsetSize = 94;
+  const entropy = Math.round(p.length * Math.log2(charsetSize));
+  entropyText.textContent = "Entropy: " + entropy + " bits";
+
+  /* Breach check */
+  if (breached.includes(p.toLowerCase())) {
+    display.style.color = "#f33";
+    display.style.textShadow = "0 0 10px #f33";
+  } else {
+    display.style.color = "#0ff";
+    display.style.textShadow = "0 0 10px #0ff";
+  }
+}
+
+/* ============================================================
+   PASSWORD HISTORY
+   ============================================================ */
+function addToHistory(pwd) {
+  const timestamp = new Date().toLocaleTimeString();
+  history.unshift({ pwd, time: timestamp });
+  history = history.slice(0,20); // keep last 20
+
+  historyBox.innerHTML = "";
+  history.forEach(item=>{
+    historyBox.innerHTML += `<div class="history-item">${item.time} — ${item.pwd}</div>`;
+  });
+}
+
+/* ============================================================
+   COPY UTILITY
+   ============================================================ */
+function copyPassword() {
+  navigator.clipboard.writeText(display.textContent);
+  const msg = document.getElementById("copiedMsg");
+  msg.style.display = "block";
+  setTimeout(()=>msg.style.display="none",1200);
+
+  if (navigator.vibrate) navigator.vibrate(60);
+}
+
+/* ============================================================
+   EXPORT UTILITIES
+   ============================================================ */
+document.getElementById("exportTxtBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify(history,null,2)], {type:"text/plain"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "password_history.txt";
+  a.click();
+};
+
+document.getElementById("exportJsonBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify(history,null,2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "password_history.json";
+  a.click();
+};
+
+/* ============================================================
+   MAIN GENERATE FUNCTION
+   ============================================================ */
+function runGenerate() {
+  const pwd = generatePassword();
+
+  // scramble animation
+  scrambleText(pwd);
+
+  analyzePassword(pwd);
+  addToHistory(pwd);
+  drawQR(pwd);
+}
+
+/* ============================================================
+   SCRAMBLE ANIMATION
+   ============================================================ */
+function scrambleText(finalText) {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
+  let iterations = 0;
+  const interval = setInterval(()=>{
+    display.textContent = finalText
+      .split("")
+      .map((c,i)=>{
+        if (i < iterations) return finalText[i];
+        return chars[Math.floor(Math.random()*chars.length)];
+      })
+      .join("");
+
+    iterations += 1/2;
+    if (iterations >= finalText.length) {
+      clearInterval(interval);
+      display.textContent = finalText;
+    }
+  }, 30);
+}
+
+/* ============================================================
+   EVENT LISTENERS
+   ============================================================ */
+genBtn.onclick = runGenerate;
+copyBtn.onclick = copyPassword;
+lenSlider.oninput = ()=>{ lenVal.textContent = lenSlider.value; };
+
+/* Auto-run on load */
+runGenerate();
+
+</script>
+</body>
+</html>
